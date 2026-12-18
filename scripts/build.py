@@ -66,6 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
 """
+    html = html.replace("<body>", '<body class="auth-pending">', 1)
     html = html.replace("</body>", bridge + injected + "\n</body>", 1)
     return html
 

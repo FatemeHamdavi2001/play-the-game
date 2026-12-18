@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS players (
     password_hash TEXT NOT NULL DEFAULT '',
     student_id TEXT NOT NULL DEFAULT '',
     major TEXT NOT NULL DEFAULT '',        -- رشتهٔ تحصیلی
+    bio TEXT NOT NULL DEFAULT '',          -- دربارهٔ من (پروفایل)
     phone TEXT NOT NULL DEFAULT '',
     recover_token TEXT NOT NULL,
     created_at INTEGER NOT NULL,
@@ -108,6 +109,32 @@ def ensure_ready() -> None:
     _ready["at"] = now
 
 
+def backup_bytes() -> bytes:
+    """کپی سازگار از کل دیتابیس — حتی وقتی WAL فعال است.
+
+    از API رسمی sqlite3.backup استفاده می‌کند تا فایل نیمه‌نوشته تحویل نشود.
+    """
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(suffix=".sqlite3")
+    os.close(fd)
+    try:
+        src = sqlite3.connect(DB_PATH)
+        dst = sqlite3.connect(tmp)
+        try:
+            with dst:
+                src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        return Path(tmp).read_bytes()
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
 def connect() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, timeout=10)
     con.row_factory = sqlite3.Row
@@ -137,6 +164,8 @@ def init() -> None:
                 con.execute(f"ALTER TABLE players ADD COLUMN {add[0]} {add[1]}")
         if "avatar" not in pcols:
             con.execute("ALTER TABLE players ADD COLUMN avatar TEXT NOT NULL DEFAULT ''")
+        if "bio" not in pcols:
+            con.execute("ALTER TABLE players ADD COLUMN bio TEXT NOT NULL DEFAULT ''")
         scols = {r["name"] for r in con.execute("PRAGMA table_info(scores)")}
         if "student_id" not in scols:
             con.execute("ALTER TABLE scores ADD COLUMN student_id TEXT NOT NULL DEFAULT ''")
@@ -150,6 +179,8 @@ def init() -> None:
         rcols = {r["name"] for r in con.execute("PRAGMA table_info(rounds)")}
         if "stage" not in rcols:
             con.execute("ALTER TABLE rounds ADD COLUMN stage INTEGER NOT NULL DEFAULT 0")
+        if "stage_key" not in rcols:
+            con.execute("ALTER TABLE rounds ADD COLUMN stage_key TEXT NOT NULL DEFAULT ''")
         scols2 = {r["name"] for r in con.execute("PRAGMA table_info(scores)")}
         if "stage" not in scols2:
             con.execute("ALTER TABLE scores ADD COLUMN stage INTEGER NOT NULL DEFAULT 0")
@@ -285,8 +316,29 @@ def add_score(**row) -> int:
     keys = ",".join(row.keys())
     qs = ",".join("?" for _ in row)
     with connect() as con:
+        claimed = con.execute(
+            "UPDATE rounds SET status='done', finished_at=? WHERE id=? AND status IN ('issued','playing')",
+            (int(time.time()), row["round_id"]),
+        )
+        if not claimed.rowcount:
+            return 0
         cur = con.execute(f"INSERT INTO scores ({keys}) VALUES ({qs})", tuple(row.values()))
         return int(cur.lastrowid)
+
+
+def stage_scores():
+    """Only the first recorded result per account for the current stage."""
+    cfg = get_active()
+    key = f"{int(cfg['stage'])}:{int(cfg['start_at'])}"
+    with connect() as con:
+        rows = con.execute("""
+            SELECT name, score, win, lines, time_left AS timeLeft
+            FROM scores WHERE id IN (
+                SELECT MIN(s.id) FROM scores s JOIN rounds r ON r.id=s.round_id
+                WHERE r.stage_key=? GROUP BY s.player_id
+            ) ORDER BY win DESC, score DESC, id LIMIT 20
+        """, (key,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def top_scores(limit: int = 20):
@@ -493,7 +545,7 @@ def flag_count() -> int:
 
 # ---------------- پروفایل و افتخارات ----------------
 def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
-                   major=None, avatar=None) -> None:
+                   major=None, avatar=None, bio=None) -> None:
     """تکمیل/ویرایش پروفایل. فقط فیلدهای داده‌شده تغییر می‌کنند."""
     fields, vals = [], []
     if first_name is not None or last_name is not None:
@@ -502,7 +554,7 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
         ln = last_name if last_name is not None else row.get("last_name", "")
         fields += ["first_name=?", "last_name=?", "name=?"]
         vals += [fn, ln, (f"{fn} {ln}".strip() or row.get("name", ""))]
-    for col, val in (("phone", phone), ("major", major), ("avatar", avatar)):
+    for col, val in (("phone", phone), ("major", major), ("avatar", avatar), ("bio", bio)):
         if val is not None:
             fields.append(f"{col}=?")
             vals.append(val)
@@ -511,6 +563,48 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
     vals.append(pid)
     with connect() as con:
         con.execute(f"UPDATE players SET {', '.join(fields)} WHERE id=?", tuple(vals))
+
+
+def stage_attempt_done(pid: int, stage_key: str) -> bool:
+    """آیا این بازیکن دورِ تمام‌شده‌ای در همین مرحله دارد؟ (هر مرحله یک‌بار)"""
+    if not stage_key:
+        return False
+    with connect() as con:
+        row = con.execute(
+            "SELECT 1 FROM rounds WHERE player_id=? AND stage_key=? AND status='done' LIMIT 1",
+            (pid, stage_key),
+        ).fetchone()
+    return bool(row)
+
+
+def release_open_rounds(pid: int, stage_key: str) -> None:
+    """دورهای نیمه‌کارهٔ همین مرحله را «منقضی» کن تا دور تازه جایگزین شود.
+
+    فقط دورهای تمام‌شده باعث قفل‌شدن مرحله می‌شوند؛ دور نیمه‌کاره امتیازی ندارد.
+    """
+    if not stage_key:
+        return
+    with connect() as con:
+        con.execute(
+            "UPDATE rounds SET status='expired', finished_at=? "
+            "WHERE player_id=? AND stage_key=? AND status IN ('issued','playing')",
+            (int(time.time()), pid, stage_key),
+        )
+
+
+def stage_result(pid: int, stage_key: str) -> dict | None:
+    """بهترین نتیجهٔ این بازیکن در همین مرحله (برای نمایش «قبلاً بازی کردی»)."""
+    if not stage_key:
+        return None
+    with connect() as con:
+        row = con.execute(
+            "SELECT r.id, s.score, s.win FROM rounds r "
+            "LEFT JOIN scores s ON s.round_id = r.id "
+            "WHERE r.player_id=? AND r.stage_key=? AND r.status='done' "
+            "ORDER BY COALESCE(s.score,0) DESC LIMIT 1",
+            (pid, stage_key),
+        ).fetchone()
+    return dict(row) if row else None
 
 
 def player_badges(pid: int) -> dict:
@@ -565,6 +659,7 @@ def player_profile(pid: int) -> dict | None:
         "major": row.get("major", ""),
         "phone": row.get("phone", ""),
         "avatar": row.get("avatar", ""),
+        "bio": row.get("bio", ""),
         "created_at": row.get("created_at", 0),
         "plays": int(agg["plays"] or 0),
         "wins": int(agg["wins"] or 0),

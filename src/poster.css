@@ -93,7 +93,7 @@ body {
 /* ---------- گوشهٔ بریده — پنل‌های پوستر ---------- */
 .ptg-cut,
 .card, .pane, .sheet, .overlay .sheet,
-#today-card, .stat, .graphstage, .codecard,
+.stat, .graphstage, .codecard,
 .pill, .gpill, .hud, .outstrip {
   border-radius: 0 !important;
   clip-path: polygon(
@@ -266,7 +266,7 @@ body {
   text-shadow: 0 0 12px rgba(255,61,138,.5);
 }
 /* دکمهٔ اصلی — سرخ/بنفش درخشان پوستر */
-#btn-play-now, .btn.primary {
+.btn.primary {
   background:
     linear-gradient(92deg, #ff2fa0 0%, #b63bff 42%, #2f7bff 100%) !important;
   background-size: 220% 100% !important;
@@ -285,42 +285,7 @@ body {
   0%,100% { box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset, 0 0 26px rgba(255,47,160,.42), 0 0 52px rgba(47,123,255,.25); }
   50%     { box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 0 44px rgba(255,47,160,.62), 0 0 88px rgba(34,211,255,.35); }
 }
-#btn-play-now:disabled { animation: none !important; filter: grayscale(.4); opacity: .5; }
 
-/* ============================================================
-   کارت «بازی امروز»
-   ============================================================ */
-#today-card {
-  position: relative; isolation: isolate;
-  color: var(--p-txt) !important;
-  display: block !important; visibility: visible !important; opacity: 1 !important;
-  background:
-    radial-gradient(ellipse 70% 120% at 50% 0%, rgba(47,123,255,.24), transparent 70%),
-    linear-gradient(180deg, rgba(8,24,62,.95), rgba(3,10,30,.97)) !important;
-  border: 1px solid rgba(34,211,255,.5) !important;
-  animation: pPulseCard 5.5s ease-in-out infinite !important;
-}
-#today-card::before {
-  content: ""; position: absolute; inset: -1px; z-index: -1;
-  background: conic-gradient(from 90deg at 50% 50%, transparent 0deg, rgba(34,211,255,.16) 40deg, transparent 90deg,
-                             rgba(255,53,200,.10) 180deg, transparent 240deg);
-  animation: spin 18s linear infinite;
-}
-@keyframes pPulseCard {
-  0%,100% { box-shadow: 0 0 0 1px rgba(34,211,255,.16) inset, 0 0 28px rgba(34,150,255,.18), 0 18px 44px -22px rgba(0,0,0,.9); }
-  50%     { box-shadow: 0 0 0 1px rgba(34,211,255,.3) inset, 0 0 46px rgba(34,150,255,.34), 0 18px 44px -22px rgba(0,0,0,.9); }
-}
-#today-card::after {
-  content: ">>>  LIVE  <<<";
-  position: absolute; top: 8px; right: 14px;
-  font-family: var(--f-code); font-size: 10px; letter-spacing: .3em;
-  color: rgba(255,53,200,.75);
-}
-#act-stage {
-  color: #fff !important;
-  text-shadow: 0 0 24px rgba(34,211,255,.65), 0 0 60px rgba(47,123,255,.5) !important;
-  letter-spacing: .02em;
-}
 
 /* ============================================================
    HUD بازی — نوار وضعیت پوستر
@@ -480,169 +445,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   :root { --p-cut: 11px; }
   .card::after, .pane::after { font-size: 9px; letter-spacing: .1em; }
   .hdr { padding: 10px 10px !important; }
-  #today-card { --p-cut: 13px; }
   .btn { font-size: 1em !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-  #today-card::before, #ptg-galaxy::after { display: none; }
+  #ptg-galaxy::after { display: none; }
 }
-
-/* ============================================================
-   بلوک‌های پوستر (صفحهٔ اول)
-   ============================================================ */
-.poster-hero {
-  text-align: center;
-  padding: clamp(6px, 2vw, 18px) 8px clamp(2px, 1vw, 10px);
-  position: relative;
-}
-.ph-tag {
-  font-family: var(--f-title);
-  font-size: clamp(.74rem, 1.5vw, .95rem);
-  color: var(--p-dim);
-  letter-spacing: .06em;
-  margin-bottom: 6px;
-}
-.ph-title {
-  margin: 0;
-  font-family: var(--f-display) !important;
-  font-weight: 900;
-  font-size: clamp(2.1rem, 6.4vw, 4.4rem);
-  line-height: .92;
-  letter-spacing: .015em;
-  text-transform: uppercase;
-  font-style: italic;
-  background: linear-gradient(180deg, #ffffff 0%, #f2f9ff 34%, #a9d6ff 66%, #3f8dff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(6,20,52,.95)) drop-shadow(0 0 30px rgba(47,123,255,.6));
-  transform: skewX(-6deg);
-}
-.ph-ribbon {
-  display: inline-block;
-  margin: 10px auto 6px;
-  padding: .34em 1.4em;
-  font-family: var(--f-title);
-  font-size: clamp(.8rem, 1.9vw, 1.05rem);
-  color: #fff;
-  background: linear-gradient(92deg, #ff2fa0, #b63bff 55%, #2f7bff);
-  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
-  box-shadow: 0 0 26px rgba(255,47,160,.45), 0 0 60px rgba(47,123,255,.3);
-  text-shadow: 0 1px 8px rgba(0,0,0,.4);
-}
-.ph-sub {
-  font-family: var(--f-title);
-  font-size: clamp(1.15rem, 3.4vw, 2.1rem);
-  color: #fff;
-  text-shadow: 0 0 20px rgba(34,211,255,.7), 0 0 56px rgba(47,123,255,.5);
-  margin-top: 2px;
-}
-
-/* ---------- ردیف تخصص‌ها ---------- */
-.poster-topics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-.pt-item {
-  position: relative;
-  text-align: center;
-  padding: 12px 6px 10px;
-  background: linear-gradient(180deg, rgba(8,26,66,.9), rgba(3,11,32,.92));
-  border: 1px solid rgba(34,211,255,.4);
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
-                     calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
-  box-shadow: inset 0 0 22px rgba(34,211,255,.08), 0 0 18px rgba(20,90,220,.16);
-}
-.pt-ico {
-  display: grid; place-items: center;
-  width: 34px; height: 34px; margin: 0 auto 6px;
-  font-family: var(--f-code); font-size: .95rem; color: var(--p-cyan);
-  border: 1px solid rgba(34,211,255,.55);
-  clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
-  box-shadow: 0 0 16px rgba(34,211,255,.35), inset 0 0 14px rgba(34,211,255,.14);
-  text-shadow: 0 0 12px rgba(34,211,255,.8);
-}
-.pt-item b, .pt-item small { position: static !important; inset: auto !important; }
-.pt-item b { display: block; font-family: var(--f-title); font-size: clamp(.7rem, 1.5vw, .95rem); color: #fff;
-  line-height: 1.4; overflow-wrap: anywhere; max-width: 100%; }
-.pt-item small { display: block; font-size: clamp(.6rem, 1.2vw, .74rem); color: var(--p-dim); line-height: 1.4; overflow-wrap: anywhere; max-width: 100%; }
-
-/* ---------- نوار اطلاعات ---------- */
-.poster-band {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.pb-cell {
-  text-align: right; padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(6,20,52,.92), rgba(3,10,30,.94));
-  border: 1px solid rgba(70,160,255,.32);
-  border-inline-start: 3px solid var(--p-cyan);
-  border-inline-end: 1px solid rgba(70,160,255,.32);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-}
-.pb-k, .pb-v, .pb-s { position: static !important; inset: auto !important; left: auto !important; right: auto !important; }
-.pb-k { font-size: .72rem; color: var(--p-cyan); letter-spacing: .04em; text-align: right; }
-.pb-v { font-family: var(--f-title); font-size: clamp(1rem, 2.2vw, 1.35rem); color: #fff; line-height: 1.4;
-  text-align: right; margin: 2px 0; }
-.pb-v b { color: var(--p-gold); text-shadow: 0 0 18px rgba(255,198,61,.55); }
-.pb-v a { color: var(--p-cyan); }
-.pb-s { font-size: .72rem; color: var(--p-dim2); margin-top: 2px; line-height: 1.6; text-align: right; }
-
-/* ---------- چهار قدم ---------- */
-.poster-steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-.ps-item {
-  position: relative;
-  display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; text-align: right;
-  padding: 13px 12px;
-  background: linear-gradient(180deg, rgba(8,26,66,.86), rgba(3,11,32,.9));
-  border: 1px solid rgba(70,160,255,.3);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-}
-.ps-n {
-  position: static; flex: 0 0 auto;
-  display: grid; place-items: center;
-  width: 26px; height: 26px;
-  font-family: var(--f-title); font-size: .9rem; color: #fff;
-  background: linear-gradient(135deg, #ff2fa0, #7b5bff);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  box-shadow: 0 0 16px rgba(255,47,160,.5);
-}
-.ps-t { display: block; min-width: 0; flex: 1 1 auto; }
-.ps-item b, .ps-item small { position: static !important; inset: auto !important; }
-.ps-item b { display: block; font-family: var(--f-title); font-size: clamp(.82rem, 1.7vw, 1.02rem); color: #fff;
-  line-height: 1.45; overflow-wrap: normal; word-break: keep-all; white-space: normal; }
-.ps-item small { display: block; font-size: .72rem; color: var(--p-dim); line-height: 1.6; overflow-wrap: anywhere; }
-
-/* ---------- فوتر ---------- */
-.poster-foot {
-  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  margin-top: 16px; padding-top: 12px;
-  border-top: 1px solid rgba(70,160,255,.22);
-  font-size: .74rem; color: var(--p-dim2);
-}
-.poster-foot a { color: var(--p-cyan); }
-
-@media (max-width: 900px) {
-  .poster-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .poster-band { grid-template-columns: 1fr; }
-  .poster-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  .poster-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .poster-steps { grid-template-columns: 1fr; }
-  .ps-item { padding: 12px 10px; }
-  .ps-n { width: 24px; height: 24px; font-size: .82rem; }
-  .poster-foot { flex-direction: column; align-items: center; text-align: center; }
-}
-
 
 /* ============================================================
    اصلاح‌های ریز — لایه‌بندی و خوانایی
@@ -651,37 +459,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .outstrip { z-index: 1; }
 .flashbar { z-index: 1; }
 
-/* تیتر پوستر درست وسط */
-.poster-hero { display: flex; flex-direction: column; align-items: center; }
-.ph-title { display: block; text-align: center; }
-
-
-
-/* ردیف تخصص‌ها: ارتفاع یکسان و متن بدون هم‌پوشانی */
-.pt-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; }
-.pt-item b, .pt-item small { position: static; line-height: 1.5; }
-
-/* کارت بازی امروز: قاب نئون + درخشش */
-#today-card {
-  border: 1.5px solid rgba(34,211,255,.55) !important;
-  box-shadow:
-    0 0 0 1px rgba(34,211,255,.22) inset,
-    0 0 34px rgba(34,150,255,.30),
-    0 0 90px rgba(47,123,255,.18) !important;
-}
-#today-card #act-stage { font-size: clamp(1.3rem, 3.4vw, 2rem) !important; }
-#today-card .act-open-ok { color: #3ce8a0 !important; }
-
-/* ============================================================
-   صفحهٔ اول بلندتر از یک صفحه شد → داخل خودش اسکرول شود
-   ============================================================ */
-#scr-setup { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
-#scr-setup > * { flex: 0 0 auto; }
-#scr-setup #today-card { flex: 0 0 auto !important; overflow: visible !important; }
-#scr-setup .poster-hero, #scr-setup .poster-topics,
-#scr-setup .poster-band, #scr-setup .poster-steps, #scr-setup .poster-foot { flex: 0 0 auto; }
-
-/* ============================================================
+/* ==============
    HUD: کاشی‌های یکدست پوستر (دسکتاپ و موبایل)
    ============================================================ */
 @media (min-width: 641px) {
@@ -727,15 +505,6 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     white-space: normal !important; overflow-wrap: anywhere;
   }
 }
-
-/* ---------- نوار دکمه‌های بالای صفحهٔ اول (قوانین / جدول / تمام‌صفحه) ---------- */
-.ptg-hdr-strip {
-  display: flex !important; justify-content: center !important;
-  gap: 8px !important; padding: 0 !important; margin: 10px 0 0 !important;
-  background: none !important; border: 0 !important;
-}
-.ptg-hdr-strip .foot { justify-content: center !important; gap: 8px !important; }
-.ptg-hdr-strip .btn { min-height: 40px; font-size: .82rem; }
 
 /* ---------- جدول افتخار: ردیف اول طلایی ---------- */
 #board-table { border-collapse: separate !important; border-spacing: 0 6px !important; }
@@ -1215,3 +984,152 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .pf-badges { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .pf-b-nm { font-size: .68rem; }
 @media (max-width: 480px) { .pf-badges { grid-template-columns: repeat(3, 1fr); } }
+
+
+/* ---------- فیلد دربارهٔ من در پروفایل ---------- */
+.pf-sheet textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: .6em .8em;
+  font-family: var(--f-body, inherit);
+  font-size: .9rem;
+  line-height: 1.7;
+  color: var(--txt, #eaf3ff);
+  background: rgba(2,9,26,.92);
+  border: 1px solid rgba(70,160,255,.34);
+  outline: none;
+  resize: vertical;
+}
+.pf-sheet textarea:focus {
+  border-color: rgba(34,211,255,.7);
+  box-shadow: 0 0 0 2px rgba(34,211,255,.15);
+}
+
+/* خانهٔ مسابقه */
+@font-face {font-family: Lilita; src: url('/fonts/LilitaOne.woff2') format('woff2'); font-display: swap;}
+.wrap:has(#scr-setup.on) {height: 100dvh; min-height: 0; padding: 0 !important; max-width: none;}
+#scr-setup.on {
+  animation: none !important; overflow: auto; gap: 0;
+  background: #f7f6fb; font-family: var(--f-body); color: #29233c;
+}
+.lobby-nav {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: max(12px, env(safe-area-inset-top)) clamp(14px, 4vw, 72px) 12px;
+  background: white; box-shadow: 0 2px 6px #32215714;
+}
+.lobby-brand {font: 400 30px Lilita, sans-serif; color: #5425a9; transform: rotate(-3deg);}
+.lobby-action {
+  display: flex; align-items: center; gap: 9px; min-height: 46px; width: fit-content;
+  border-radius: 12px; padding: 6px 14px; background: transparent; border: none;
+  color: #442486; font: 700 15px var(--f-body); cursor: pointer;
+}
+#btn-profile {padding-inline-start: 6px; background: #f0ebfc;}
+#btn-board-top {justify-self: end;}
+#btn-profile:hover, #btn-board-top:hover {background: #e7dcff;}
+.profile-avatar {display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: #fff; color: #622bb3; font-weight: bold;}
+.profile-avatar img {width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover;}
+.lobby-action svg, .lobby-facts svg {width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;}
+#btn-board-top svg {color: #bc7000;}
+.board-short {display: none;}
+.lobby-main {flex: none; width: min(100%, 1060px); margin: auto; padding: 36px 24px clamp(50px, 12vh, 130px);}
+#scr-setup .lobby-title {
+  font: 400 clamp(42px, 5vw, 66px)/1.35 var(--f-title); color: #212037; letter-spacing: 0;
+  text-align: center; text-shadow: none; margin: 0 auto 36px;
+}
+#scr-setup .lobby-title span {position: relative; color: #5724b3; font: inherit; text-shadow: none;}
+.lobby-title span::after {content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 11px; border-top: 6px solid #ffc42b; border-radius: 50%; transform: rotate(-4deg);}
+#today-card {
+  display: flex; align-items: center; justify-content: space-evenly; flex-direction: row-reverse;
+  background: #5627ae; color: white; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 12px 26px #38136c22;
+}
+.lobby-art {width: 45%; height: auto; mask-image: radial-gradient(ellipse, black 58%, transparent 71%);}
+.lobby-details {width: 44%; text-align: right; padding: 32px 0;}
+.lobby-state {display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 17px; font-weight: 700;}
+#act-stage {overflow-wrap: anywhere;}
+#act-open {display: flex; align-items: center; gap: 7px; font-size: 14px; padding: 3px 10px; background: #fff; border-radius: 18px; color: #4b278d;}
+#act-open::before {content: ''; width: 8px; height: 8px; background: currentColor; border-radius: 50%;}
+#today-card #act-mode {font: 400 clamp(32px, 4vw, 54px)/1.35 var(--f-title); margin: 18px 0 12px; color: white; letter-spacing: 0; overflow-wrap: anywhere;}
+.lobby-facts, .lobby-facts span {display: flex; align-items: center; gap: 7px;}
+.lobby-facts {gap: 22px; flex-wrap: wrap; font-size: 16px;}
+.lobby-facts svg {color: #dfceff; width: 20px; height: 20px;}
+#act-countdown, #act-played {margin-top: 16px; font-weight: bold; color: #ffe377;}
+#btn-play-now {
+  display: flex; justify-content: center; align-items: center; gap: 12px; width: 100%; min-height: 56px;
+  margin-top: 30px; max-width: 330px; border: 0; border-radius: 10px; background: #ffcd34; box-shadow: 0 5px #da8c04;
+  color: #2d194e; font: 400 24px var(--f-title); cursor: pointer;
+}
+#btn-play-now:enabled::before {content: ''; border-block: 9px solid transparent; border-left: 14px solid currentColor;}
+#btn-play-now:enabled:hover {background: #ffdc62;}
+#btn-play-now:enabled:active {transform: translateY(4px); box-shadow: 0 1px #da8c04;}
+#btn-play-now:disabled {cursor: default; background: #e2d8fa; box-shadow: 0 5px #baabda;}
+#ov-login .btn, #ov-profile .btn, #ov-login input, #ov-login select {clip-path: none !important; border-radius: 10px !important;}
+@media(max-width: 760px) {
+  .lobby-main {width: min(100%, 470px); padding: 24px 16px 38px;}
+  #scr-setup .lobby-title {margin-bottom: 20px;}
+  #today-card {flex-direction: column; border-radius: 19px;}
+  .lobby-art {width: clamp(160px, 32dvh, 270px);}
+  .lobby-details {width: 100%; padding: 0 14px 26px; text-align: center;}
+  .lobby-state, .lobby-facts {justify-content: center;}
+  #today-card #act-mode {margin: 10px 0;}
+  .lobby-facts {gap: 12px; font-size: 14px;}
+  .lobby-facts svg {width: 17px;}
+  #btn-play-now {margin: 22px auto 0;}
+}
+@media(max-width: 510px) {
+  .board-short {display: inline;}
+  .board-wide {display: none;}
+  .lobby-brand {font-size: clamp(14px, 4.5vw, 23px);}
+  .lobby-nav {grid-template-columns: auto 1fr auto; text-align: center;}
+  .lobby-action {font-size: 13px; padding: 4px; gap: 4px;}
+  .lobby-nav {padding-inline: 9px;}
+  .profile-avatar {width: 28px; height: 28px;}
+  #ov-login .sheet > div:first-of-type {padding: 0 22px;}
+}
+@media(max-height: 650px) and (max-width: 760px) {
+  .lobby-art {width: 145px;}
+  .lobby-main {padding-block: 12px 24px;}
+}
+/* ورود مشترک و صفحات حساب و رتبه‌ها */
+.auth-pending .wrap, .auth-pending #ptg-galaxy, .lobby-main[hidden] {display:none !important}
+#ov-login {position:fixed; inset:0; z-index:200; overflow:auto; display:flex; padding:24px; background:#f7f6fb; color:#242038; --muted:#645b7e}
+.access-card {width:min(900px,100%); margin:auto; background:white; border-radius:24px; display:grid; grid-template-columns: 45% 55%; overflow:hidden; box-shadow:0 12px 38px #29145d17}
+.access-art {display:flex; flex-direction:column; justify-content:center; align-items:center; background:#5627ae; padding:28px 0}
+.access-art img {width:100%; height:auto; mask-image:radial-gradient(ellipse,black 58%,transparent 71%)}
+.login-brand {font:clamp(26px,3.3vw,42px) Lilita,sans-serif; transform:rotate(-4deg); color:white; text-shadow:0 4px #331475}
+.access-form {padding:clamp(18px,4vw,44px); align-self:center; min-width:0}
+#ov-login .access-form label, #ov-profile .pf-edit label {font:600 14px var(--f-body) !important; color:#493966 !important; margin:12px 0 4px !important}
+#ov-login .access-form :is(input,select), #ov-profile .pf-edit :is(input,select,textarea) {font:16px var(--f-body) !important; background:#faf9ff !important; border:1px solid #d4cce7 !important; border-radius:10px; color:#281942 !important; min-height:46px; box-shadow:none !important}
+#ov-login .access-form input::placeholder {color:#8e84a8 !important}
+#ov-login .access-form :is(input,select):focus, #ov-profile .pf-edit :is(input,select,textarea):focus {outline:2px solid #8455ca}
+#ov-login .btn, #ov-profile .btn {border:0 !important; color:white !important; box-shadow:none !important; background:#5627ae !important; min-height:46px; font:700 16px var(--f-body) !important; text-shadow:none !important}
+#ov-login .btn.ghost, #ov-profile .btn.ghost {color:#5627ae !important; background:#f0ebfc !important}
+#ov-login button[type=submit] {background:#ffcf37 !important; color:#32195e !important; box-shadow:0 4px #db970d !important}
+#ov-login #lg-err {color:#ab2048 !important}
+#scr-setup .lobby-brand {background:none; border:none; cursor:pointer; padding:0}
+.member-page {width:min(740px,100%); margin:0 auto; padding:32px 16px; color:#281d41; --muted:#695e80; --p-dim:#695e80; --p-cyan:#5525aa; --p-gold:#5426ab}
+.member-page header {display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px}
+#scr-setup .member-page h1 {color:#32175f; font:normal clamp(24px,4vw,36px) var(--f-title); margin:0; text-shadow:none; letter-spacing:0}
+#btn-back-home {background:#eae3fb; color:#5522aa; border:0; padding:9px 14px; font:700 14px var(--f-body); border-radius:12px; cursor:pointer; min-height:44px}
+.member-card {background:white; width:100% !important; padding:clamp(14px,3vw,28px); border-radius:20px; box-shadow:0 6px 20px #3110520c; max-height:none; overflow:visible}
+.rank-row {display:grid; grid-template-columns: 42px minmax(0,1fr) 15% 22%; text-align:center; align-items:center; padding:16px 0; border-bottom:1px solid #ece8f6; font-size:clamp(13px,2vw,16px)}
+.rank-row span:nth-child(2) {text-align:right; overflow-wrap:anywhere; padding-inline:6px}
+.rank-row span:last-child {color:#5925ae; font-weight:800}
+.rank-head {background:#f0ebfc; color:#5525aa; font-weight:bold; border-radius:12px}
+#ov-profile .pf-av {border-radius:50%; clip-path:none; background:#f2edff; color:#6326b7; box-shadow:none}
+#ov-profile .pf-id {overflow-wrap:anywhere}
+#ov-profile .pf-id b, #ov-profile .pf-edit summary, #ov-profile .pf-b-nm {color:#32175f}
+#ov-profile .pf-stat, #ov-profile .pf-badge, #ov-profile .pf-av-opt {border-radius:12px; background:#f5f1fe; border-color:#e7def9; clip-path:none; color:#411d80}
+#ov-profile .pf-av-opt.on {outline:2px solid #6538b9; box-shadow:none}
+#ov-profile .pf-stat span {font-size:13px}
+#ov-profile .pf-edit summary {padding:10px 4px; font-size:16px}
+#ov-profile .pf-edit {margin:6px 0; padding:0}
+@media(max-width:700px){
+  #ov-login {padding:12px !important}
+  .access-card {display:block; max-width:460px}
+  .access-art {padding:18px 0 0}
+  .access-art img {width:min(160px,22dvh)}
+  .access-form {padding:6px 20px 18px}
+  .access-card:has(#pane-signup[style*="display: grid"]) .access-art img {display:none}
+  .member-page {padding:22px 0}
+}

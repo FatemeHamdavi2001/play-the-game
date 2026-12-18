@@ -33,24 +33,6 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
-<section id="login" class="login-shell">
-  <div class="login-card">
-    <div class="mark">{};</div>
-    <h1>پنل مدیریت</h1>
-    <p class="sub">PLAY THE GAME — برگزارکننده</p>
-    <form id="login-form">
-      <label for="pw">رمز ادمین</label>
-      <div class="pw-wrap">
-        <input id="pw" type="password" autocomplete="current-password" placeholder="رمز ادمین" dir="ltr" required>
-        <button type="button" id="toggle-pw" aria-label="نمایش">👁</button>
-      </div>
-      <button class="btn primary" type="submit">ورود</button>
-    </form>
-    <div id="login-err" class="err"></div>
-    <p class="hint">اگر رمز را فراموش کردی، پنجرهٔ سرور را ببند و <b>reset-admin-password.bat</b> را اجرا کن.</p>
-  </div>
-</section>
-
 <section id="panel" class="panel" hidden>
   <header class="topbar">
     <div class="brand">
@@ -59,13 +41,12 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     </div>
     <nav class="tabs">
       <button data-tab="dash" class="on">داشبورد</button>
-      <button data-tab="stage">مرحله</button>
+      <button data-tab="stage">مدیریت مسابقه</button>
       <button data-tab="players">بازیکن‌ها</button>
       <button data-tab="results">نتایج</button>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
-      <a href="/" target="_blank" class="btn ghost sm">▸ دیدن سایت</a>
       <button id="logout" class="btn danger sm">خروج</button>
     </div>
   </header>
@@ -89,11 +70,11 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <!-- مرحله -->
     <div class="tab" id="tab-stage">
       <div class="card">
-        <div class="card-head"><h2>تنظیم مرحله</h2><span id="save-msg" class="muted"></span></div>
+        <div class="card-head"><h2>تنظیم مسابقه</h2><span id="save-msg" class="muted"></span></div>
         <div class="form-cols">
           <div class="field"><label>عنوان مرحله</label><input id="f-title" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
           <div class="field"><label>شمارهٔ مرحله</label><input id="f-stage" type="number" min="1" value="1"></div>
-          <div class="field"><label>بازی</label><select id="f-mode"></select></div>
+          <div class="field"><label for="f-mode">نوع مسابقه</label><select id="f-mode"></select></div>
           <div class="field"><label>زبان کد</label><select id="f-lang">
             <option value="js">JavaScript</option><option value="py">Python</option>
             <option value="cpp">C++</option><option value="java">Java</option>
@@ -122,6 +103,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <button class="btn ghost" id="btn-open">▶ باز کردن الان</button>
           <button class="btn danger" id="btn-close">■ بستن</button>
         </div>
+        <p class="hint">برای مسابقهٔ جدید، شمارهٔ مرحله را افزایش بده. در حالت دستی ابتدا ذخیره کن و سپس «باز کردن الان» را بزن.</p>
         <p id="stage-note" class="hint"></p>
       </div>
     </div>
@@ -148,6 +130,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="card-head">
           <h2>نتایج</h2>
           <button class="btn ghost sm" id="btn-csv">⬇ CSV</button>
+          <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
         </div>
         <div class="table-wrap">
           <table id="res-table">
@@ -268,16 +251,17 @@ def stage_public() -> dict:
 
 
 # ---------------- ادمین ----------------
-def admin_login(h, ok_valid) -> None:
-    body = _json_body(h)
+def admin_login(h, ok_valid, body=None) -> None:
+    if body is None:
+        body = _json_body(h)
     pw = str(body.get("password") or "")
     with state.connect() as con:
         if not ok_valid(con, verify_password, pw):
             time.sleep(0.4)
-            return h._fail("رمز ادمین اشتباه است", 401)
+            return h._fail("نام کاربری یا رمز عبور اشتباه است", 401)
     token = auth.sign({"kind": "admin"}, 8 * 3600)
     state.audit("admin", "login", _ip(h))
-    return h._json({"ok": True, "token": token, "ttl": 8 * 3600})
+    return h._json({"ok": True, "role": "admin", "token": token, "ttl": 8 * 3600})
 
 
 def overview(h) -> None:

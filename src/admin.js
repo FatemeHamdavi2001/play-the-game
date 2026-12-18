@@ -25,7 +25,8 @@ async function api(path, body, method) {
       headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store',
     });
   } catch { throw new Error('اتصال به سرور قطع است'); }
-  if (res.headers.get('Content-Type')?.includes('csv')) return res.blob();
+  const ctype = res.headers.get('Content-Type') || '';
+  if (ctype.includes('csv') || ctype.includes('sqlite')) return res.blob();
   let d = {};
   try { d = await res.json(); } catch {}
   if (!res.ok) {
@@ -47,18 +48,10 @@ function toast(msg, kind = '') {
 }
 
 /* ---------- ورود/خروج ---------- */
-function enter(token) {
-  TOKEN = token;
-  sessionStorage.setItem('ptg.admin', token);
-  $('#login').hidden = true;
-  $('#panel').hidden = false;
-  showTab('dash');
-}
 function logout() {
   TOKEN = '';
   sessionStorage.removeItem('ptg.admin');
-  $('#panel').hidden = true;
-  $('#login').hidden = false;
+  location.replace('/');
 }
 function showTab(tab) {
   $$('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + tab));
@@ -286,22 +279,6 @@ async function changePw(e) {
    اتصال رویدادها
    ============================================================ */
 function bind() {
-  $('#login-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('button[type=submit]');
-    btn.disabled = true; btn.textContent = '…';
-    try {
-      const d = await api('/api/admin/login', { password: $('#pw').value });
-      enter(d.token);
-    } catch (err) {
-      $('#login-err').textContent = err.message;
-    } finally { btn.disabled = false; btn.textContent = 'ورود'; }
-  };
-  $('#toggle-pw').onclick = () => {
-    const i = $('#pw');
-    i.type = i.type === 'password' ? 'text' : 'password';
-    $('#toggle-pw').textContent = i.type === 'password' ? '👁' : '🙈';
-  };
   $('#logout').onclick = logout;
   $$('.tabs button').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
   $$('#sched-seg button').forEach((b) => {
@@ -326,6 +303,19 @@ function bind() {
       URL.revokeObjectURL(a.href);
     } catch (e) { toast(e.message, 'err'); }
   };
+  $('#btn-backup').onclick = async () => {
+    try {
+      const blob = await api('/api/admin/backup.sqlite3');
+      const a = document.createElement('a');
+      const d = new Date();
+      const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ptg-backup-${stamp}.sqlite3`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('بکاپ دانلود شد', 'ok');
+    } catch (e) { toast(e.message, 'err'); }
+  };
   let timer = 0;
   $('#pl-search').oninput = () => { clearTimeout(timer); timer = setTimeout(loadPlayers, 300); };
   document.addEventListener('click', async (e) => {
@@ -341,8 +331,10 @@ function bind() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   bind();
-  if (TOKEN) {
-    const ok = await api('/api/admin/overview').then(() => true).catch(() => false);
-    if (ok) enter(TOKEN); else logout();
-  }
+  if (!TOKEN) return logout();
+  try {
+    OVERVIEW = await api('/api/admin/overview');
+    $('#panel').hidden = false;
+    showTab('stage');
+  } catch (err) { toast(err.message, 'err'); }
 });

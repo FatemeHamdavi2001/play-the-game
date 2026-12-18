@@ -15,69 +15,62 @@
 from __future__ import annotations
 
 import os
+import secrets
 
-
-DEFAULT_ADMIN_PASSWORD = "admin12345"
 
 # نسخهٔ طرح رمز ادمین. اگر دیتابیسی از نسخهٔ قدیمی (v6) باقی مانده باشد،
 # رمزش با سیستم جدید نمی‌خواند و کاربر «رمز اشتباهه» می‌گیرد — پس یک بار ریست می‌شود.
 PW_SCHEMA_KEY = "admin_pw_schema"
 PW_SCHEMA_VERSION = "2"
 
-_MIGRATION_WARN = (
-    "🔄 دیتابیس قدیمی (نسخهٔ قبل) پیدا شد — رمز ادمین به «admin12345» برگشت.\n"
-    "   اگر بازیکن‌های قبلی را می‌خواستی نگه داری، همین رمز را از پنل عوض کن."
-)
+_ALPHABET = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def generated_password(length: int = 14) -> str:
+    """رمز تصادفی خوانا (بدون کاراکترهای گیج‌کننده)."""
+    return "".join(secrets.choice(_ALPHABET) for _ in range(length))
+
+
+def _generated_warn(password: str) -> str:
+    return (
+        f"🔐 رمز ادمین ساخته شد: {password}\n"
+        "   همین حالا از پنل ادمین → تنظیمات عوضش کن،"
+        " یا ADMIN_PASSWORD را در متغیرهای محیطی بگذار."
+    )
 
 
 def bootstrap_admin_password(con, hash_password) -> tuple[str, str]:
+    """رمز ادمین را تضمین می‌کند. برمی‌گرداند (منبع، هشدار).
+
+    منبع: "env" | "db" | "generated"
+      • ADMIN_PASSWORD ست شده باشد → همان در هر بوت اعمال می‌شود (منبع حقیقت).
+      • وگرنه اگر رمزی در دیتابیس باشد → دست نمی‌خورد.
+      • وگرنه یک رمز تصادفی ساخته و یک‌بار در لاگ چاپ می‌شود.
     """
-    رمز ادمین را تضمین می‌کند. برمی‌گرداند (منبع، هشدار).
-      منبع: "db" | "env" | "default"
-    """
+    env_pw = (os.environ.get("ADMIN_PASSWORD") or "").strip()
     row = con.execute("SELECT value FROM settings WHERE key='admin_password_hash'").fetchone()
     ver = con.execute("SELECT value FROM settings WHERE key=?", (PW_SCHEMA_KEY,)).fetchone()
 
-    if row and row["value"]:
-        if ver and ver["value"] == PW_SCHEMA_VERSION:
-            return "db", ""
-        # هش از نسخهٔ قدیمی → قابل اطمینان نیست؛ به پیش‌فرض برمی‌گردان
+    if env_pw:
+        set_admin_password(con, hash_password, env_pw)
         con.execute(
             "INSERT INTO settings(key,value,updated_at) VALUES (?,?,strftime('%s','now')) "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (PW_SCHEMA_KEY, PW_SCHEMA_VERSION),
         )
-        env_pw = (os.environ.get("ADMIN_PASSWORD") or "").strip()
-        if env_pw:
-            set_admin_password(con, hash_password, env_pw)
-            return "env", _MIGRATION_WARN
-        set_admin_password(con, hash_password, DEFAULT_ADMIN_PASSWORD)
-        return "default", _MIGRATION_WARN
+        return "env", ""
 
-    env_pw = (os.environ.get("ADMIN_PASSWORD") or "").strip()
-    if env_pw:
-        pw = env_pw
-        source = "env"
-        warn = ""
-    else:
-        pw = DEFAULT_ADMIN_PASSWORD
-        source = "default"
-        warn = (
-            "⛔ هیچ رمزی تنظیم نشده بود — رمز پیش‌فرض «admin12345» ساخته شد.\n"
-            "   همین حالا از پنل ادمین → تنظیمات عوضش کن."
-        )
+    if row and row["value"] and ver and ver["value"] == PW_SCHEMA_VERSION:
+        return "db", ""
 
-    con.execute(
-        "INSERT INTO settings(key,value,updated_at) VALUES ('admin_password_hash',?,strftime('%s','now')) "
-        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-        (hash_password(pw),),
-    )
+    pw = generated_password()
+    set_admin_password(con, hash_password, pw)
     con.execute(
         "INSERT INTO settings(key,value,updated_at) VALUES (?,?,strftime('%s','now')) "
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         (PW_SCHEMA_KEY, PW_SCHEMA_VERSION),
     )
-    return source, warn
+    return "generated", _generated_warn(pw)
 
 
 def set_admin_password(con, hash_password, password: str) -> None:

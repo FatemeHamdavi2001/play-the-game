@@ -70,8 +70,9 @@ def main() -> None:
 
     from src.passwords import hash_password, password_problem
 
-    # ۱) آرگومان خط فرمان  ۲) پیش‌فرض admin12345 (بدون هیچ سؤالی)
+    # ۱) آرگومان خط فرمان  ۲) وگرنه رمز تصادفی تازه (بدون رمز ثابت در کد)
     pw = (sys.argv[1] if len(sys.argv) > 1 else "").strip()
+    generated = False
     if pw:
         err = password_problem(pw)
         if err:
@@ -80,8 +81,10 @@ def main() -> None:
             return
         print("رمز از پارامتر خط فرمان گرفته شد.")
     else:
-        pw = "admin12345"
-        print("بدون پارامتر اجرا شد → رمز به پیش‌فرض admin12345 برمی‌گردد.")
+        from src.admin_password import generated_password
+        pw = generated_password()
+        generated = True
+        print("بدون پارامتر اجرا شد → یک رمز تصادفی ساخته شد.")
         print("(اگر رمز دلخواه می‌خواهی: python reset-admin-password.py رمزجدید)")
 
     con = sqlite3.connect(db)
@@ -99,6 +102,8 @@ def main() -> None:
     con.close()
 
     print("\n✅ رمز ادمین عوض شد.")
+    if generated:
+        print(f"   رمز تازه: {pw}")
     print("   حالا سرور را اجرا کن و با همین رمز وارد /admin شو.")
     _pause()
 

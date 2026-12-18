@@ -28,6 +28,9 @@ COPY public/  ./public/
 COPY assets/  ./assets/
 COPY base/    ./base/
 COPY scripts/ ./scripts/
+RUN python scripts/build.py
+ARG PTG_REVISION=local
+ENV PTG_REVISION=$PTG_REVISION
 
 # پوشهٔ داده — Altare این را روی دیسک دائمی mount می‌کند
 RUN mkdir -p /data
@@ -35,7 +38,8 @@ RUN mkdir -p /data
 EXPOSE 8000
 
 # Altare/میزبان‌های ابری خودشان $PORT می‌دهند؛ مقادیر پیش‌فرض بالا فقط برای اجرای محلی است
+# Altare ممکن است فقط SERVER_PORT را تزریق کند — هر دو پورت بررسی می‌شوند
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD python -c "import os,urllib.request as u;u.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/healthz',timeout=4)" || exit 1
+  CMD ["python", "-c", "import os,urllib.request as u;p=(os.environ.get('PORT') or os.environ.get('SERVER_PORT') or '8000');p=p if p.isdigit() else '8000';u.urlopen('http://127.0.0.1:'+p+'/healthz',timeout=4)"]
 
 CMD ["python", "-m", "src.server"]

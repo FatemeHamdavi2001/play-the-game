@@ -194,38 +194,6 @@ canvas#ptg-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
    ✨ انیمیشن‌های نازِ نازی
    ============================================================ */
 
-/* ۱) کارت بازی امروز: هالهٔ نور چرخان */
-#today-card {
-  position: relative; overflow: hidden; isolation: isolate;
-  animation: riseIn .5s cubic-bezier(.2,.8,.2,1) both, breathe 5s ease-in-out infinite;
-}
-#today-card::before {
-  content: ""; position: absolute; inset: -60%; z-index: -1;
-  background: conic-gradient(from 0deg, transparent, rgba(48,240,255,.14), transparent 28%,
-                             rgba(255,61,127,.10), transparent 55%);
-  animation: spin 20s linear infinite;
-}
-@keyframes breathe {
-  0%,100% { box-shadow: 0 0 0 1px rgba(48,240,255,.3), 0 0 28px rgba(48,240,255,.14); }
-  50%     { box-shadow: 0 0 0 1px rgba(255,61,127,.35), 0 0 48px rgba(176,76,255,.30); }
-}
-
-/* ۲) دکمهٔ اصلی: پالس نور */
-#btn-play-now {
-  font-size: 1.06em; padding: .95em 2.2em;
-  background-image: linear-gradient(92deg, var(--neon-pink), var(--neon-violet) 45%, var(--neon-blue), var(--neon-pink)) !important;
-  background-size: 300% 100% !important;
-  background-repeat: no-repeat !important;
-  color: #fff !important;
-  animation: gradientSlide 6s linear infinite, pulseGlow 2.6s ease-in-out infinite;
-}
-@keyframes gradientSlide { to { background-position: 200% 0; } }
-@keyframes pulseGlow {
-  0%,100% { box-shadow: 0 0 18px rgba(255,61,127,.45); }
-  50%     { box-shadow: 0 0 42px rgba(176,76,255,.65), 0 0 70px rgba(48,240,255,.25); }
-}
-#btn-play-now:disabled { animation: none; opacity: .45; box-shadow: none; cursor: not-allowed; }
-
 /* ۳) خط‌های کد: ورود پله‌ای */
 .board .line, [class*="board"] button.line {
   animation: lineIn .32s cubic-bezier(.2,.8,.2,1) both;
@@ -343,10 +311,6 @@ body { overflow-x: hidden; }                     /* بدون سرریز افقی
   .card p, .pane p { font-size: .85em !important; line-height: 1.75 !important; }
   .chip, .badge { font-size: .72em !important; padding: .22em .6em !important; }
 
-  /* کارت بازی امروز */
-  #today-card { margin: 10px 0 !important; padding: 16px 14px !important; }
-  #act-stage { font-size: 1.35em !important; }
-  #btn-play-now { width: 100%; padding: .9em 1em; font-size: 1.02em; }
 
   /* فرم ورود/ثبت‌نام */
   .overlay .sheet {
@@ -444,7 +408,6 @@ body { overflow-x: hidden; }                     /* بدون سرریز افقی
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   canvas#ptg-stars { display: none; }
-  #today-card::before { display: none; }
 }
 
 /* ---------- safe-area آیفون ---------- */

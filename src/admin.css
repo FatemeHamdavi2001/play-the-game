@@ -1,162 +1,10 @@
-
-/* ============================================================
-   ADMIN — POSTER SKIN (هم‌خانوادهٔ پوستر مسابقه)
-   ============================================================ */
-:root {
-  --bg: #01030f; --bg2: #030a22;
-  --surface: #040d24; --surface2: #071535;
-  --line: rgba(80,170,255,.28); --line2: rgba(80,170,255,.16);
-  --txt: #eaf6ff; --muted: #8fb2dd; --muted2: #5b7cab;
-  --cyan: #22d3ff; --violet: #7b5bff; --pink: #ff35c8;
-  --green: #3ce8a0; --gold: #ffc63d;
-  --ember: linear-gradient(92deg, #ff2fa0, #b63bff 52%, #2f7bff);
-  --cut: 12px;
-}
-[hidden] { display: none !important; }
-
-body {
-  background:
-    radial-gradient(900px 520px at 82% -8%, rgba(47,123,255,.30), transparent 62%),
-    radial-gradient(760px 480px at 4% 104%, rgba(34,211,255,.14), transparent 62%),
-    linear-gradient(180deg, #01030d 0%, #030a22 45%, #04102e 100%) fixed !important;
-  color: var(--txt);
-}
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-  background: repeating-linear-gradient(180deg, rgba(80,170,255,.045) 0 1px, transparent 1px 3px);
-  mask-image: linear-gradient(180deg, #000, rgba(0,0,0,.3) 60%, #000);
-}
-
-/* ---------- پنل‌های بریده ---------- */
-/* گوشهٔ بریده با گرادیان مرزی (بدون clip-path → محتوا بریده نمی‌شود) */
-.card, .stat, .login-card, .table-wrap {
-  border: 0 !important;
-  border-radius: 0 !important;
-  position: relative;
-  background-color: #030b20 !important;
-}
-
-/* گرادیان مرزی نئون + گوشهٔ بریده — جایگزین clip-path */
-.card, .stat, .login-card {
-  background-image:
-    linear-gradient(180deg, rgba(9,26,64,.94), rgba(4,13,36,.97)) !important;
-  border: none !important;
-}
-/* قاب نئون واقعی با ::before */
-.card::before, .stat::before, .login-card::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  border: 1.5px solid rgba(70,160,255,.42);
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)),
-                     calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  box-shadow: 0 0 24px rgba(20,90,220,.22) inset;
-}
-.card {
-  background: linear-gradient(180deg, rgba(9,26,64,.97) 0%, rgba(4,13,36,.99) 100%) !important;
-  border: 1px solid rgba(70,160,255,.38) !important;
-  box-shadow: 0 0 0 1px rgba(34,211,255,.10) inset, 0 0 26px rgba(20,90,220,.22) !important;
-  position: relative;
-}
-.card::after {
-  content: "^>  </>  #01";
-  position: absolute; top: 6px; left: 12px;
-  font-family: var(--f-code); font-size: 10px; letter-spacing: .18em;
-  color: rgba(34,211,255,.38); pointer-events: none;
-}
-.stat {
-  background: linear-gradient(180deg, rgba(8,26,66,.97), rgba(3,11,32,.99)) !important;
-  border: 1px solid rgba(70,160,255,.3) !important;
-  box-shadow: inset 0 0 22px rgba(34,211,255,.07) !important;
-}
-.stat b { color: var(--cyan) !important; text-shadow: 0 0 18px rgba(34,211,255,.5); }
-.stat span { color: var(--muted); }
-
-/* ---------- تاپ‌بار ---------- */
-.topbar {
-  background: linear-gradient(180deg, rgba(3,11,32,.96), rgba(2,7,22,.92)) !important;
-  border-bottom: 1px solid rgba(34,211,255,.28) !important;
-  backdrop-filter: blur(10px);
-}
-.brand b { font-family: "Orbitron", sans-serif; letter-spacing: .12em; color: #fff; }
-.brand span { color: var(--muted2); }
-.mark {
-  border-radius: 0 !important;
-  background: linear-gradient(160deg, rgba(34,211,255,.2), rgba(47,123,255,.1)) !important;
-  border: 1.5px solid var(--cyan) !important;
-  clip-path: polygon(24% 0, 100% 0, 100% 76%, 76% 100%, 0 100%, 0 24%);
-  box-shadow: 0 0 18px rgba(34,211,255,.45) !important;
-  color: #fff !important;
-}
-
-/* ---------- تب‌ها ---------- */
-.tabs button { border-radius: 0 !important; clip-path: polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px); }
-.tabs button.on {
-  background: var(--ember) !important;
-  color: #fff !important;
-  box-shadow: 0 0 24px rgba(255,47,160,.4), 0 0 48px rgba(47,123,255,.25) !important;
-}
-
-/* ---------- دکمه‌ها ---------- */
-.btn, .seg button {
-  border-radius: 0 !important;
-  clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
-  font-family: var(--f-title) !important;
-}
-.btn.primary {
-  background: var(--ember) !important; color: #fff !important;
-  border: 1px solid rgba(255,255,255,.35) !important;
-  box-shadow: 0 0 26px rgba(255,47,160,.4), 0 0 52px rgba(47,123,255,.24) !important;
-}
-.btn.ghost { background: rgba(6,18,44,.7) !important; border: 1px solid rgba(90,170,255,.34) !important; color: var(--muted) !important; }
-.btn.ghost:hover { color: #fff !important; border-color: var(--cyan) !important; }
-.btn.danger { background: rgba(255,61,138,.16) !important; border: 1px solid rgba(255,61,138,.5) !important; color: #ffd7e6 !important; }
-
-/* ---------- ورودی‌ها ---------- */
-input, select, textarea {
-  background: rgba(3,10,28,.9) !important;
-  border: 1px solid rgba(70,160,255,.35) !important;
-  border-radius: 0 !important;
-  color: #fff !important;
-}
-input:focus, select:focus, textarea:focus {
-  border-color: var(--cyan) !important;
-  box-shadow: 0 0 0 3px rgba(34,211,255,.14) !important;
-}
-
-/* ---------- جدول ---------- */
-table th { background: rgba(8,26,66,.9) !important; color: var(--cyan) !important; }
-table td { border-color: rgba(70,160,255,.16) !important; }
-table tr:hover td { background: rgba(34,211,255,.05) !important; }
-.pill { border-radius: 0 !important; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
-.pill.on { background: rgba(60,232,160,.16) !important; border-color: rgba(60,232,160,.5) !important; color: #b8ffe0 !important; }
-.badge { border-radius: 0 !important; }
-.badge.flag { background: rgba(255,93,108,.16) !important; color: #ffb3bb !important; border: 1px solid rgba(255,93,108,.4); }
-.badge.ok { background: rgba(60,232,160,.14) !important; color: #b8ffe0 !important; border: 1px solid rgba(60,232,160,.4); }
-
-/* ---------- صفحهٔ ورود ---------- */
-.login-shell {
-  background:
-    radial-gradient(1100px 600px at 50% -6%, rgba(47,123,255,.34), transparent 62%),
-    radial-gradient(800px 500px at 50% 108%, rgba(255,47,160,.12), transparent 66%) !important;
-}
-.login-card {
-  border: 1px solid rgba(34,211,255,.5) !important;
-  box-shadow: 0 0 0 1px rgba(34,211,255,.14) inset, 0 0 60px rgba(34,150,255,.28) !important;
-}
-.login-card h1 { font-family: var(--f-title) !important; color: #fff; text-shadow: 0 0 24px rgba(34,211,255,.5); }
-
-/* ---------- هشدار/راهنما ---------- */
-.hint, .muted { color: var(--muted2) !important; }
-.toast { border-radius: 0 !important; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
-
-/* ============================================================
-   پنل مدیریت PLAY THE GAME — هم‌ظاهر با سایت (کهکشان بنفش نسخهٔ ۵)
-   ============================================================ */
+@font-face{font-family:Vazirmatn; src:url('/fonts/Vazirmatn-var.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Lilita; src:url('/fonts/LilitaOne.woff2') format('woff2');font-display:swap}
+[hidden]{display:none!important}
 :root{
-  --bg:#0B0514; --bg2:#120A1E; --surface:#170C25; --surface2:#1E1130;
-  --line:#38215A; --line2:#2A1843;
-  --txt:#F3ECFF; --muted:#A995C9; --muted2:#806C9F;
-  --pink:#FF3D8A; --violet:#A64DFF; --cyan:#38F0FF; --green:#4ADE80;
-  --ember:linear-gradient(135deg,#FF3D8A,#A64DFF 60%,#38F0FF);
+  --surface:white; --surface2:white; --line:#ded7ec; --line2:#e5e0ef;
+  --txt:#271c42; --muted:#55466e; --muted2:#665b7d;
+  --violet:#5725af; --cyan:#5425a9; --green:#077052; --ember:#5627ae;
   --f-title:'Lalezar','Vazirmatn',sans-serif;
   --f-body:'Vazirmatn',Tahoma,sans-serif;
   --f-code:'Vazir Code',ui-monospace,monospace;
@@ -166,10 +14,7 @@ table tr:hover td { background: rgba(34,211,255,.05) !important; }
 html,body{margin:0;padding:0}
 body{
   min-height:100dvh;color:var(--txt);font-family:var(--f-body);font-size:15px;line-height:1.7;
-  background:
-    radial-gradient(1000px 500px at 80% -5%, #2A0B52 0%, transparent 60%),
-    radial-gradient(800px 400px at 0% 10%, #1C0630 0%, transparent 55%),
-    var(--bg);
+  background:#f7f6fb;
   -webkit-font-smoothing:antialiased;
 }
 button,input,select,textarea{font:inherit;color:inherit}
@@ -178,7 +23,7 @@ a{color:var(--cyan);text-decoration:none}
 ::selection{background:rgba(166,77,255,.35)}
 input,select,textarea{
   width:100%;min-height:46px;padding:10px 14px;border-radius:12px;
-  background:#0E0718;border:1px solid var(--line);color:var(--txt);outline:none;
+  background:#faf9ff;border:1px solid var(--line);color:var(--txt);outline:none;
   transition:border-color .2s, box-shadow .2s;
 }
 input:focus,select:focus,textarea:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(166,77,255,.18)}
@@ -191,11 +36,11 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
   border-radius:12px;font-weight:700;font-size:.92rem;transition:transform .12s,filter .2s,opacity .2s;white-space:nowrap}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.primary{background:var(--ember);color:#16061F;box-shadow:0 8px 24px -10px rgba(166,77,255,.8)}
+.btn.primary{background:var(--ember);color:white;box-shadow:0 8px 24px -10px rgba(166,77,255,.8)}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{background:rgba(166,77,255,.08);border:1px solid var(--line);color:var(--txt)}
 .btn.ghost:hover{background:rgba(166,77,255,.16)}
-.btn.danger{background:rgba(255,61,138,.12);border:1px solid rgba(255,61,138,.35);color:#FF8FBC}
+.btn.danger{background:rgba(255,61,138,.12);border:1px solid rgba(255,61,138,.35);color:#a91b50}
 .btn.danger:hover{background:rgba(255,61,138,.22)}
 .btn.sm{min-height:36px;padding:0 14px;font-size:.8rem;border-radius:10px}
 .card{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);
@@ -209,34 +54,17 @@ hr{border:0;border-top:1px solid var(--line2);margin:20px 0}
 .hint{color:var(--muted2);font-size:.78rem;line-height:1.9}
 .pill{padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:700;
   background:rgba(74,222,128,.14);color:var(--green);border:1px solid rgba(74,222,128,.35)}
-.pill.off{background:rgba(255,61,138,.12);color:#FF8FBC;border-color:rgba(255,61,138,.35)}
+.pill.off{background:rgba(255,61,138,.12);color:#a91b50;border-color:rgba(255,61,138,.35)}
 .pill.soon{background:rgba(56,240,255,.12);color:var(--cyan);border-color:rgba(56,240,255,.35)}
 .mark{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;
-  background:var(--ember);color:#16061F;font-family:var(--f-code);font-weight:700;font-size:17px;
+  background:var(--ember);color:white;font-family:var(--f-code);font-weight:700;font-size:17px;
   box-shadow:0 0 26px rgba(166,77,255,.55)}
 .mark.sm{width:38px;height:38px;border-radius:12px;font-size:13px;flex:none}
-
-/* ---------- ورود ---------- */
-.login-shell{min-height:100dvh;display:grid;place-items:center;padding:24px}
-.login-card{width:min(400px,100%);background:linear-gradient(160deg,var(--surface2),var(--surface));
-  border:1px solid var(--line);border-radius:20px;padding:30px;text-align:center;
-  box-shadow:0 0 60px rgba(120,40,220,.22)}
-.login-card .mark{margin:0 auto 14px}
-.login-card h1{margin:0;font-family:var(--f-title);font-size:1.6rem;font-weight:400}
-.login-card .sub{color:var(--muted);font-size:.8rem;margin:2px 0 20px}
-.login-card form{text-align:right}
-.login-card label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px}
-.pw-wrap{position:relative;margin-bottom:14px}
-.pw-wrap input{padding-left:46px}
-.pw-wrap button{position:absolute;left:6px;top:50%;transform:translateY(-50%);
-  width:34px;height:34px;border-radius:9px;font-size:1rem;color:var(--muted2)}
-.pw-wrap button:hover{background:rgba(166,77,255,.14);color:var(--cyan)}
-.login-card .btn{width:100%}
 
 /* ---------- پنل ---------- */
 .panel{min-height:100dvh}
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-  padding:10px 20px;background:rgba(11,5,20,.86);backdrop-filter:blur(16px);
+  padding:10px 20px;background:white;backdrop-filter:blur(16px);
   border-bottom:1px solid var(--line2)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand b{display:block;font-size:.78rem;letter-spacing:.14em}
@@ -244,7 +72,7 @@ hr{border:0;border-top:1px solid var(--line2);margin:20px 0}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;flex:1}
 .tabs button{padding:9px 14px;border-radius:10px;font-size:.85rem;color:var(--muted);font-weight:600;transition:.2s}
 .tabs button:hover{background:rgba(166,77,255,.08);color:var(--txt)}
-.tabs button.on{background:var(--ember);color:#16061F;box-shadow:0 6px 18px -8px rgba(166,77,255,.8)}
+.tabs button.on{background:var(--ember);color:white;box-shadow:0 6px 18px -8px rgba(166,77,255,.8)}
 .acts{display:flex;gap:6px}
 main{padding:22px clamp(12px,3vw,32px) 60px;max-width:1200px;margin-inline:auto}
 .tab{display:none;animation:fade .3s ease both}
@@ -256,19 +84,23 @@ main{padding:22px clamp(12px,3vw,32px) 60px;max-width:1200px;margin-inline:auto}
 .stat b{display:block;font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:1.7rem;font-weight:800;color:var(--cyan);line-height:1.3}
 .stat span{font-size:.72rem;color:var(--muted2)}
 .grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
-#tab-stage .card{max-width:880px}
+#tab-stage .card{max-width:880px;margin:auto}
+.brand b {font:24px Lilita,sans-serif;color:var(--cyan);letter-spacing:0}
+.brand .mark {display:none}
+.field {min-width:0}
+@media(max-width:520px){#tab-stage .form-cols {grid-template-columns:1fr} .field select,.field input {font-size:16px}}
 .form-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:flex-start}
-.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#0E0718;border:1px solid var(--line);margin:6px 0 12px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#faf9ff;border:1px solid var(--line);margin:6px 0 12px}
 .seg button{padding:8px 14px;border-radius:9px;font-size:.82rem;color:var(--muted);font-weight:600}
-.seg button.on{background:var(--ember);color:#16061F}
+.seg button.on{background:var(--ember);color:white}
 .check{display:flex;align-items:center;gap:9px;font-size:.88rem;margin:8px 0 14px;cursor:pointer}
 .check input{width:18px;height:18px;min-height:0;accent-color:var(--violet)}
 .audit{display:grid;gap:6px;max-height:340px;overflow:auto}
 .audit-item{display:flex;gap:8px;align-items:baseline;font-size:.78rem;padding:7px 10px;
-  background:rgba(4,14,38,.85);border-radius:0;
+  background:#f7f6fb;border-radius:0;
   border:1px solid rgba(70,160,255,.22);border-inline-start:2px solid rgba(34,211,255,.4)}
 .audit-item .t{color:var(--muted2);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:.72rem;flex:none}
 .audit-item .a{color:var(--cyan);font-weight:700;flex:none}
@@ -283,13 +115,13 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .num{font-family:var(--f-code);font-variant-numeric:tabular-nums}
 .search{width:min(240px,100%);min-height:38px}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700}
-.badge.flag{background:rgba(255,61,138,.14);color:#FF8FBC}
+.badge.flag{background:rgba(255,61,138,.14);color:#a91b50}
 .badge.ok{background:rgba(74,222,128,.14);color:var(--green)}
 
 /* توست */
 #toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:8px;
   width:min(420px,calc(100% - 24px))}
-.toast{padding:11px 16px;border-radius:12px;background:rgba(23,12,37,.96);border:1px solid var(--line);
+.toast{padding:11px 16px;border-radius:12px;background:#301858;color:white;border:1px solid var(--line);
   font-size:.84rem;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slide .3s ease both}
 .toast.ok{border-color:rgba(74,222,128,.5)}
 .toast.err{border-color:rgba(255,61,138,.5)}
@@ -325,44 +157,6 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 }
 
 
-/* ---------- اصلاح: اعداد آمار و ردیف‌های فعالیت ---------- */
-.stat b {
-  font-size: 1.85rem !important; line-height: 1.25 !important;
-  color: var(--cyan) !important; text-shadow: 0 0 18px rgba(34,211,255,.55) !important;
-  font-family: var(--f-body) !important;
-}
-.stat b:empty::after { content: "۰"; opacity: .35; }
-.audit-item .a { color: var(--cyan) !important; }
-.audit-item .t { color: var(--muted2) !important; }
-.pill {
-  background: rgba(4,14,38,.8) !important;
-  border: 1px solid rgba(70,160,255,.34) !important;
-}
-#state-pill.on, .pill:not(.off):not(.soon) { color: #b8ffe0 !important; }
-
-
-/* ---------- تضمین خوانایی اعداد و برچسب‌ها ---------- */
-.stat { padding: 16px 18px !important; }
-.stat b {
-  display: block !important;
-  color: #38f0ff !important;             /* همان فیروزه‌ای پایه */
-  font-size: 1.9rem !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
-  text-shadow: 0 0 20px rgba(56,240,255,.55) !important;
-  opacity: 1 !important; visibility: visible !important;
-  font-family: var(--f-body) !important;
-}
-.stat span { color: #8fb2dd !important; font-size: .74rem !important; }
-
-/* ---------- هیچ ::after تزئینی روی کاشی‌های آمار نباشد ---------- */
-.stat::after, .stat::before { content: none !important; }
-.stat > * { position: relative; z-index: 2; }
-
-/* اعداد آمار: درشت‌تر و راست‌چین، مثل کاشی‌های پوستر */
-.stat { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 88px; }
-.stat b { font-size: 2.15rem !important; }
-
 /* ============================================================
    جدول‌های ادمین در موبایل — کارت‌های عمودی به‌جای اسکرول افقی
    ============================================================ */
@@ -374,7 +168,7 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
   tbody { display: grid !important; gap: 10px; }
   tbody tr {
     border: 1px solid rgba(70,160,255,.28) !important;
-    background: linear-gradient(180deg, rgba(8,26,66,.9), rgba(3,11,32,.94)) !important;
+    background: #faf9ff;
     padding: 6px 10px 10px !important;
   }
   tbody tr td {

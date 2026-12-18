@@ -12,7 +12,7 @@ PLAY THE GAME — سرور (فقط پایتون استاندارد)
                                   → {ok, win, score, correct_lines, ...}   ← امتیاز سمت سرور
   GET  /api/scores            جدول
   POST /api/scores/reset      پاک‌سازی (X-Admin-Token)
-  GET  /api/me?player_token=  اطلاعات شرکت‌کننده
+  GET  /api/me (Bearer)  اطلاعات شرکت‌کننده
 
 ⛔ هیچ‌جای این فایل، خط‌های «درستِ» پازل قبل از پایان دور به کلاینت نمی‌رود.
 """
@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import random
 import sys
 import threading
 import time
@@ -33,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 
 from src import auth, state, antifraud, passwords, admin_api  # noqa: E402
 from src.puzzles import MODE_NAMES  # noqa: E402
-from src.admin_password import bootstrap_admin_password  # noqa: E402
+from src.admin_password import bootstrap_admin_password, verify_admin_password  # noqa: E402
 
 def _listen_port() -> int:
     """پورت شنود — سازگار با میزبان‌های ابری (Altare / Railway / Render ...).
@@ -182,31 +183,37 @@ class H(BaseHTTPRequestHandler):
             u = urlparse(self.path)
             p, q = u.path, parse_qs(u.query)
             if p == "/healthz":
-                return self._json({"ok": True, "time": int(time.time()), "flags": state.flag_count()})
+                return self._json({"ok": True, "time": int(time.time()), "flags": state.flag_count(),
+                                   "version": os.getenv("PTG_REVISION", "local")})
+            if p in {"/api/scores", "/api/active", "/api/me", "/api/profile", "/api/my-stage",
+                     "/api/topics", "/api/site", "/api/majors"}:
+                row = self._player()
+                if not row:
+                    return self._fail("اول وارد حساب کاربری شو", 401)
             if p == "/api/scores":
-                return self._json(state.top_scores(20))
+                return self._json(state.stage_scores())
             if p == "/api/me":
-                tok = (q.get("player_token") or [""])[0]
-                pl = auth.verify(tok) if tok else None
-                if not pl or pl.get("kind") != "player":
-                    return self._json({"ok": False}, 401)
-                row = state.get_player(int(pl["pid"]))
                 return self._json({"ok": bool(row),
                                    "name": row["name"] if row else None,
                                    "username": row["username"] if row else None,
                                    "student_id": row["student_id"] if row else None,
                                    "major": row["major"] if row else None})
             if p == "/api/profile":
-                tok = (q.get("player_token") or [""])[0]
-                pl = auth.verify(tok) if tok else None
-                if not pl or pl.get("kind") != "player":
-                    return self._json({"ok": False, "error": "اول وارد شو"}, 401)
-                prof = state.player_profile(int(pl["pid"]))
+                prof = state.player_profile(row["id"])
                 if not prof:
                     return self._json({"ok": False, "error": "حساب پیدا نشد"}, 404)
                 return self._json({"ok": True, **prof})
             if p == "/api/active":
                 return self._json({"ok": True, **admin_api.stage_public()})
+            if p == "/api/my-stage":
+                cfg = state.get_active()
+                key = f"{int(cfg.get('stage') or 0)}:{int(cfg.get('start_at') or 0)}"
+                res = state.stage_result(row["id"], key)
+                if not res:
+                    return self._json({"ok": True, "played": False})
+                return self._json({"ok": True, "played": True,
+                                   "score": int(res.get("score") or 0),
+                                   "win": bool(res.get("win"))})
             if p == "/api/topics":
                 from src import puzzles as _pz
                 return self._json({"ok": True, "topics": _pz.MODE_NAMES})
@@ -240,6 +247,22 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.results_csv(self)
+            if p == "/api/admin/backup.sqlite3":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                data = state.backup_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-sqlite3")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Disposition", 'attachment; filename="ptg-backup.sqlite3"')
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                return
+            if p == "/assets/lobby.webp":
+                return self._send(200, (ROOT / "assets/lobby.webp").read_bytes(), "image/webp")
             if p.startswith("/fonts/") and p.endswith(".woff2"):
                 f = ROOT / "assets" / "fonts" / p.split("/")[-1]
                 if not f.exists():
@@ -256,7 +279,7 @@ class H(BaseHTTPRequestHandler):
                     data = GAME_FILE.read_bytes()
                 except FileNotFoundError:
                     return self._fail("public/play-the-game.html ساخته نشده — npm run build", 503)
-                return self._send(200, data, "text/html; charset=utf-8", cacheable=True)
+                return self._send(200, data, "text/html; charset=utf-8")
             return self._fail("not found", 404)
         except Exception as e:
             _safe_print("[ptg] GET error:", e, flush=True)
@@ -283,7 +306,7 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/finish-round":
                 return self.finish_round()
             if p == "/api/admin/login":
-                return admin_api.admin_login(self, __import__("src.admin_password", fromlist=["x"]).verify_admin_password)
+                return admin_api.admin_login(self, verify_admin_password)
             if p == "/api/admin/active":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -340,6 +363,8 @@ class H(BaseHTTPRequestHandler):
             return self._fail("نام را کامل بنویس", 400)
         if len(last) < 2:
             return self._fail("نام خانوادگی را کامل بنویس", 400)
+        if username.lower() == "admin":
+            return self._fail("این نام کاربری برای مدیریت رزرو شده است", 409)
         if not USERNAME_RE.match(username):
             return self._fail("نام کاربری: ۳ تا ۲۰ کاراکتر، فقط حروف/عدد/نقطه/زیرخط", 400)
         if not valid_student_id(sid):
@@ -379,6 +404,11 @@ class H(BaseHTTPRequestHandler):
         username = str(body.get("username") or "").strip()
         password = str(body.get("password") or "")
         row = state.find_player_by_username(username) if username else None
+        if username.lower() == "admin":
+            # Older databases may have a player with this username. Only the
+            # administrator password may ever issue an administrator session.
+            if not row or not row.get("password_hash") or not passwords.verify_password(password, row["password_hash"]):
+                return admin_api.admin_login(self, verify_admin_password, body)
         if not row or not row.get("password_hash"):
             return self._json({"ok": False, "error": "نام کاربری یا رمز عبور اشتباه است"}, 401)
         if int(row.get("blocked") or 0):
@@ -399,22 +429,24 @@ class H(BaseHTTPRequestHandler):
         })
 
     # ---------- پروفایل کاربر ----------
-    def _me(self, body):
-        tok = str(body.get("player_token") or "")
-        pl = auth.verify(tok)
-        if not pl or pl.get("kind") != "player":
-            return None, tok
-        return pl, tok
+    def _player(self, token=None):
+        if not token:
+            header = self.headers.get("Authorization", "")
+            token = header[7:] if header.startswith("Bearer ") else ""
+        payload = auth.verify(token) if token else None
+        if not payload or payload.get("kind") != "player" or not payload.get("pid"):
+            return None
+        row = state.get_player_by_token(token)
+        if not row or row["blocked"] or row["id"] != payload["pid"]:
+            return None
+        return row
 
     def save_profile(self):
         body = self._body()
-        pl, _ = self._me(body)
-        if not pl:
-            return self._json({"ok": False, "error": "اول وارد شو"}, 401)
-        pid = int(pl["pid"])
-        row = state.get_player(pid)
+        row = self._player(body.get("player_token"))
         if not row:
-            return self._json({"ok": False, "error": "حساب پیدا نشد"}, 404)
+            return self._json({"ok": False, "error": "اول وارد شو"}, 401)
+        pid = row["id"]
 
         first = clean_name(body.get("first_name"), 24) if "first_name" in body else None
         last = clean_name(body.get("last_name"), 32) if "last_name" in body else None
@@ -446,19 +478,24 @@ class H(BaseHTTPRequestHandler):
                 if len(avatar) > 16 or any(c in avatar for c in "<>\n\r\t"):
                     return self._fail("تصویر پروفایل نامعتبر است", 400)
 
+        bio = None
+        if "bio" in body:
+            bio = " ".join(str(body.get("bio") or "").split())[:160]
+            if any(c in bio for c in "<>"):
+                return self._fail("متن دربارهٔ من نامعتبر است", 400)
+
         state.update_profile(pid, first_name=first, last_name=last,
-                             phone=phone, major=major, avatar=avatar)
+                             phone=phone, major=major, avatar=avatar, bio=bio)
         prof = state.player_profile(pid)
         return self._json({"ok": True, **prof})
 
     def change_my_password(self):
         body = self._body()
-        pl, _ = self._me(body)
-        if not pl:
+        row = self._player(body.get("player_token"))
+        if not row:
             return self._json({"ok": False, "error": "اول وارد شو"}, 401)
-        pid = int(pl["pid"])
-        row = state.get_player(pid)
-        if not row or not row.get("password_hash"):
+        pid = row["id"]
+        if not row.get("password_hash"):
             return self._json({"ok": False, "error": "حساب پیدا نشد"}, 404)
         current = str(body.get("current") or "")
         new = str(body.get("new") or "")
@@ -476,10 +513,7 @@ class H(BaseHTTPRequestHandler):
 
     def begin_round(self):
         b = self._body()
-        pl = auth.verify(str(b.get("player_token") or ""))
-        if not pl or pl.get("kind") != "player":
-            return self._json({"ok": False, "error": "اول ثبت‌نام کن"}, 401)
-        row = state.get_player_by_token(str(b.get("player_token") or ""))
+        row = self._player(str(b.get("player_token") or ""))
         if not row:
             return self._json({"ok": False, "error": "شرکت‌کننده نامعتبر"}, 401)
         if not row.get("student_id") or not row.get("phone") or not row.get("password_hash"):
@@ -494,22 +528,43 @@ class H(BaseHTTPRequestHandler):
                 else "این مرحله بسته است"
             return self._json({"ok": False, "error": msg}, 403)
         cfg = state.get_active()
+        stage = int(cfg.get("stage") or 0)
+        stage_key = f"{stage}:{int(cfg.get('start_at') or 0)}"
+
+        # ⛔ هر شرکت‌کننده در هر مرحله فقط یک‌بار بازی می‌کند؛ نتیجهٔ اول ثبت و قفل می‌شود
+        done = state.stage_result(pid, stage_key)
+        if done:
+            return self._json({
+                "ok": False,
+                "already_played": True,
+                "score": int(done.get("score") or 0),
+                "win": bool(done.get("win")),
+                "error": "شما این مرحله را قبلاً بازی کرده‌اید — نتیجه‌تان ثبت شده است",
+            }, 403)
+        # دور نیمه‌کاره (رفرش/قطع اتصال) امتیاز ندارد و جای دور تازه را باز می‌کند
+        state.release_open_rounds(pid, stage_key)
+
         mode = str(cfg.get("mode") or "sort")
         lang = str(cfg.get("lang") or "js")
         level = int(cfg.get("level") or 2)
         time_req = int(cfg.get("time") or 30)
-        shields_req = int(cfg.get("shields") or 1)
-        bonus_req = int(cfg.get("bonus") or 2)
+        shields_req = int(cfg.get("shields", 1))
+        bonus_req = int(cfg.get("bonus", 2))
 
         try:
             rd, puzzle_key = antifraud.make_round(lang, level, mode, time_req, shields_req, bonus_req)
         except ValueError as e:
             return self._fail(str(e))
 
+        solution = rd.shuffled
+        if mode == "predict":
+            choices = rd.puzzle["choices"][:]
+            random.shuffle(choices)
+            solution = [choices.index(rd.puzzle["output"])]
         round_id = state.create_round(pid, puzzle_key, rd.puzzle.get("title", ""), mode, lang, level,
-                                      len(rd.lines), json.dumps(rd.shuffled), rd.seconds, rd.bonus)
+                                      len(rd.lines), json.dumps(solution), rd.seconds, rd.bonus)
         with state.connect() as con:
-            con.execute("UPDATE rounds SET stage=? WHERE id=?", (int(cfg.get("stage") or 0), round_id))
+            con.execute("UPDATE rounds SET stage=?, stage_key=? WHERE id=?", (stage, stage_key, round_id))
         token = auth.sign({
             "kind": "round",
             "rid": round_id, "pid": pid,
@@ -534,6 +589,10 @@ class H(BaseHTTPRequestHandler):
             "bonus": rd.bonus,
             "window_s": antifraud.allowed_window(rd),
         }
+        if mode == "predict":
+            payload.update(lines=rd.lines, choices=choices, output="")
+        elif mode == "flash":
+            payload["preview"] = rd.lines
         return self._json(payload)
 
     def click(self):
@@ -542,11 +601,14 @@ class H(BaseHTTPRequestHandler):
         tok = auth.verify(str(b.get("round_token") or ""))
         if not tok or tok.get("kind") != "round":
             return self._json({"ok": False, "error": "توکن دور نامعتبر"}, 401)
+        player = self._player()
+        if not player or player["id"] != tok["pid"]:
+            return self._fail("ورود مجدد لازم است", 401)
         rid = int(tok["rid"])
         row = state.get_round(rid)
         if not row:
             return self._json({"ok": False, "error": "دور پیدا نشد"}, 404)
-        if row["status"] == "done":
+        if row["status"] not in ("issued", "playing") or row["mode"] == "predict":
             return self._json({"ok": False, "error": "دور تمام شده"}, 409)
 
         try:
@@ -560,6 +622,8 @@ class H(BaseHTTPRequestHandler):
             return self._fail("جای خط نامعتبر")
 
         fixed = int(row["fixed"])
+        if fixed >= n:
+            return self._fail("این دور تکمیل شده است", 409)
         # در «فضای نمایش»، خطِ درست بعدی = جای نمایشِ خط شمارهٔ fixed
         inv = [0] * n
         for show_i, orig_i in enumerate(correct_order):
@@ -583,11 +647,14 @@ class H(BaseHTTPRequestHandler):
         tok = auth.verify(str(b.get("round_token") or ""))
         if not tok or tok.get("kind") != "round":
             return self._json({"ok": False, "error": "توکن دور نامعتبر/منقضی"}, 401)
+        player = self._player()
+        if not player or player["id"] != tok["pid"]:
+            return self._fail("ورود مجدد لازم است", 401)
         rid = int(tok["rid"])
         rd_row = state.get_round(rid)
         if not rd_row:
             return self._json({"ok": False, "error": "دور پیدا نشد"}, 404)
-        if rd_row["status"] == "done":
+        if rd_row["status"] not in ("issued", "playing"):
             return self._json({"ok": False, "error": "این دور قبلاً ثبت شده"}, 409)
 
         _prow = state.get_player(int(tok["pid"])) if tok.get("pid") else None
@@ -609,7 +676,7 @@ class H(BaseHTTPRequestHandler):
         lang, level, mode = rd_row["lang"], int(rd_row["level"]), rd_row["mode"]
         correct_order = json.loads(rd_row["correct_order"] or "[]")
         n = len(correct_order)
-        if n < 2:
+        if n < 2 and mode != "predict":
             return self._fail("داده‌های دور ناقص است", 500)
 
         # ---- اعتبارسنجی زمانی: از لحظهٔ صدور ----
@@ -621,39 +688,36 @@ class H(BaseHTTPRequestHandler):
             state.mark_round(rid, status="done", finished_at=int(time.time()))
             return self._json({"ok": False, "error": f"زمان مجاز دور گذشته ({elapsed}s > {window}s)", "flagged": True}, 403)
 
-        # ---- مقایسهٔ ترتیب: seq جای indexهای نمایش است، سرور آن را با جایگشت خودش ترجمه می‌کند ----
-        if len(seq) != n or sorted(seq) != list(range(n)):
-            state.add_flag("bad_perm", f"round={rid} seqlen={len(seq)} n={n}", rid, tok.get("pid"))
-            state.mark_round(rid, status="done", finished_at=int(time.time()))
-            return self._json({"ok": False, "error": "ترتیب نامعتبر است", "flagged": True}, 400)
-
-        orig = [correct_order[s] for s in seq]      # → indexِ خطِ اصلی
-        fixed = 0
-        for i, v in enumerate(orig):
-            if v == i:
+        if mode == "predict":
+            fixed = int(b.get("choice") == correct_order[0])
+        elif b.get("forfeit"):
+            fixed = min(int(rd_row["fixed"]), n - 1)
+        else:
+            if len(seq) != n or sorted(seq) != list(range(n)):
+                return self._fail("ترتیب نامعتبر است")
+            fixed = 0
+            for idx in seq:
+                if correct_order[idx] != fixed:
+                    break
                 fixed += 1
-            else:
-                break
         win = fixed == n
+        seconds_left = min(seconds_left, int(rd_row["seconds"]))
         score = antifraud.final_score(fixed, win, seconds_left, n)
-        mistakes = n - fixed
-
-        state.mark_round(rid, status="done", finished_at=int(time.time()))
-        with state.connect() as con:
-            _stage = con.execute("SELECT stage FROM rounds WHERE id=?", (rid,)).fetchone()
-        state.add_score(
+        score_id = state.add_score(
             player_id=tok.get("pid"), name=score_name,
-            stage=int((_stage["stage"] if _stage else 0) or 0),
+            stage=rd_row["stage"],
             student_id=score_sid, major=score_major, mode=mode, lang=lang, level=level,
             lines=f"{fixed}/{n}", score=score, client_score=client_score,
             win=int(win), time_left=seconds_left,
             duration_ms=int(b.get("duration_ms") or 0),
             created_at=int(time.time()), ip=self._ip(), round_id=rid,
         )
+        if not score_id:
+            return self._fail("این نتیجه قبلاً ثبت شده است", 409)
         return self._json({
             "ok": True, "win": win, "score": score,
             "correct_lines": fixed, "total_lines": n,
-            "mistakes": mistakes, "server_trusted": True,
+            "mistakes": n - fixed, "server_trusted": True,
         })
 
     def admin_active(self):
